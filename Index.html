@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Домашняя бухгалтерия</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .editable-title {
+            outline: none;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: text;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+
+        .editable-title:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-bottom-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .editable-title:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-bottom-color: white;
+        }
+
+        .balance-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .balance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .balance-item {
+            text-align: center;
+        }
+
+        .balance-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .balance-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .balance-value.positive {
+            color: #10b981;
+        }
+
+        .balance-value.negative {
+            color: #ef4444;
+        }
+
+        .balance-value.neutral {
+            color: #6366f1;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-expense {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-expense:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-income {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-income:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-clear {
+            background: #6b7280;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-clear:hover {
+            background: #4b5563;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .history-controls select {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .transaction-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+            transition: background 0.2s;
+        }
+
+        .transaction-item:hover {
+            background: #f9fafb;
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-category {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .transaction-date {
+            font-size: 0.85em;
+            color: #6b7280;
+        }
+
+        .transaction-amount {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .transaction-amount.expense {
+            color: #ef4444;
+        }
+
+        .transaction-amount.income {
+            color: #10b981;
+        }
+
+        .btn-delete {
+            background: #f3f4f6;
+            color: #ef4444;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+
+        .btn-delete:hover {
+            background: #fee2e2;
+        }
+
+        .btn-help {
+            background: white;
+            color: #667eea;
+            padding: 10px 20px;
+            border: 2px solid white;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+
+        .btn-help:hover {
+            background: rgba(255,255,255,0.9);
+            transform: translateY(-2px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px 15px 0 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+
+        .close {
+            color: white;
+            float: right;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+            margin-top: -5px;
+        }
+
+        .close:hover {
+            opacity: 0.8;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .help-section {
+            margin-bottom: 30px;
+        }
+
+        .help-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .help-section p, .help-section li {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .help-section ul, .help-section ol {
+            margin-left: 20px;
+        }
+
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .feature-item {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feature-item strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .warning-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .tip-box {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .code-box {
+            background: #1f2937;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            color: white;
+            margin-right: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 id="dashboardTitle" contenteditable="true" class="editable-title">💰 Домашняя бухгалтерия</h1>
+            <p>Управляй финансами легко и удобно</p>
+            <button class="btn-help" onclick="showHelp()">❓ Инструкция</button>
+        </div>
+
+        <div class="balance-card">
+            <h2>Баланс за текущий месяц</h2>
+            <div class="balance-grid">
+                <div class="balance-item">
+                    <div class="balance-label">Доходы</div>
+                    <div class="balance-value positive" id="totalIncome">0 ₸</div>
+                </div>
+                <div class="balance-item">
+                    <div class="balance-label">Расходы</div>
+                    <div class="balance-value negative" id="totalExpense">0 ₸</div>
+                </div>
+                <div class="balance-item">
+                    <div class="balance-label">Остаток</div>
+                    <div class="balance-value neutral" id="balance">0 ₸</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>➕ Добавить операцию</h2>
+            <div class="input-group">
+                <label for="amount">Сумма (₸)</label>
+                <input type="number" id="amount" placeholder="Введите сумму" min="0" step="0.01">
+            </div>
+            <div class="input-group">
+                <label for="transactionDate">Дата</label>
+                <input type="date" id="transactionDate">
+            </div>
+            <div class="input-group">
+                <label for="category">Категория</label>
+                <select id="category">
+                    <optgroup label="Расходы">
+                        <option value="Продукты">🛒 Продукты</option>
+                        <option value="Кафе/Рестораны">🍔 Кафе/Рестораны</option>
+                        <option value="Транспорт">🚗 Транспорт</option>
+                        <option value="Жильё">🏠 Жильё</option>
+                        <option value="Коммунальные">💡 Коммунальные услуги</option>
+                        <option value="Здоровье">💊 Здоровье</option>
+                        <option value="Одежда">👕 Одежда</option>
+                        <option value="Развлечения">🎮 Развлечения</option>
+                        <option value="Образование">📚 Образование</option>
+                        <option value="Связь">📱 Связь</option>
+                        <option value="Подарки">🎁 Подарки</option>
+                        <option value="Другое">📦 Другое</option>
+                    </optgroup>
+                    <optgroup label="Доходы">
+                        <option value="Зарплата">💵 Зарплата</option>
+                        <option value="Подработка">💼 Подработка</option>
+                        <option value="Инвестиции">📈 Инвестиции</option>
+                        <option value="Другой доход">💰 Другой доход</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="description">Описание (необязательно)</label>
+                <input type="text" id="description" placeholder="Например: Покупка в Магнум">
+            </div>
+            <div class="button-group">
+                <button class="btn-expense" onclick="addTransaction('expense')">➖ Расход</button>
+                <button class="btn-income" onclick="addTransaction('income')">➕ Доход</button>
+            </div>
+            <button class="btn-clear" onclick="clearAllData()">🗑️ Очистить все данные</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Средний расход в день</div>
+                <div class="stat-value" id="avgPerDay">0 ₸</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Самая затратная категория</div>
+                <div class="stat-value" id="topCategory">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Всего операций</div>
+                <div class="stat-value" id="totalTransactions">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Самый затратный день недели</div>
+                <div class="stat-value" id="topWeekday">—</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📅 Расходы по дням недели</h2>
+            <div class="chart-container">
+                <canvas id="weekdayChart"></canvas>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="card">
+                <h2>📊 Расходы по категориям</h2>
+                <div class="chart-container">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2>📈 Динамика по месяцам</h2>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 История операций</h2>
+            <div class="history-controls">
+                <select id="monthFilter" onchange="filterTransactions()">
+                    <option value="all">Все месяцы</option>
+                </select>
+            </div>
+            <div class="transaction-list" id="transactionList"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно с инструкцией -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeHelp()">&times;</span>
+                <h2>📖 Полная инструкция по использованию</h2>
+            </div>
+            <div class="modal-body">
+                
+                <div class="help-section">
+                    <h3><span class="step-number">1</span> Быстрый старт</h3>
+                    <p>Дашборд уже содержит демонстрационные данные за последние 3 месяца. Это поможет вам понять, как всё работает.</p>
+                    <div class="tip-box">
+                        <strong>💡 Совет:</strong> Изучите примеры данных, а затем нажмите кнопку <strong>"Очистить все данные"</strong> внизу формы добавления, чтобы начать с чистого листа.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Персонализация дашборда:</strong></p>
+                    <p>Кликните на заголовок <strong>"💰 Домашняя бухгалтерия"</strong> в верхней части страницы, чтобы изменить название. Например, можете назвать его "Бюджет семьи Ивановых", "Личные финансы", "Мои деньги" и т.д. Название автоматически сохраняется.</p>
+                    <div class="tip-box">
+                        <strong>💡 Совет:</strong> Если ведёте несколько бюджетов (личный, семейный, бизнес), используйте описательные названия и держите файлы отдельно.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">2</span> Добавление операций</h3>
+                    <p>Для добавления расхода или дохода:</p>
+                    <ol>
+                        <li>Введите <strong>сумму</strong> в тенге (например: 5000)</li>
+                        <li>Выберите <strong>дату</strong> операции (по умолчанию - сегодня)</li>
+                        <li>Выберите <strong>категорию</strong> из списка</li>
+                        <li>Добавьте <strong>описание</strong> (необязательно, но помогает помнить детали)</li>
+                        <li>Нажмите кнопку <strong>"➖ Расход"</strong> или <strong>"➕ Доход"</strong></li>
+                    </ol>
+                    <div class="tip-box">
+                        <strong>💡 Совет:</strong> Вводите расходы сразу после покупки — так вы не забудете ни одной траты! Если забыли внести расход вчера, просто измените дату и добавьте операцию.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">3</span> Категории</h3>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <strong>Расходы (12 категорий)</strong>
+                            Продукты, Кафе/Рестораны, Транспорт, Жильё, Коммунальные, Здоровье, Одежда, Развлечения, Образование, Связь, Подарки, Другое
+                        </div>
+                        <div class="feature-item">
+                            <strong>Доходы (4 категории)</strong>
+                            Зарплата, Подработка, Инвестиции, Другой доход
+                        </div>
+                    </div>
+                    <p style="margin-top: 15px;">Каждая категория имеет свой цвет для удобной визуализации на графиках.</p>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">4</span> Понимание баланса</h3>
+                    <p>В верхней части дашборда отображаются три ключевых показателя за <strong>текущий месяц</strong>:</p>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <strong>Доходы</strong>
+                            Все поступления за месяц (зарплата, подработки и т.д.)
+                        </div>
+                        <div class="feature-item">
+                            <strong>Расходы</strong>
+                            Все траты за месяц
+                        </div>
+                        <div class="feature-item">
+                            <strong>Остаток</strong>
+                            Доходы минус расходы. Зелёный = профицит, красный = дефицит
+                        </div>
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">5</span> Статистика и аналитика</h3>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <strong>Средний расход в день</strong>
+                            Помогает понять ежедневный темп трат
+                        </div>
+                        <div class="feature-item">
+                            <strong>Самая затратная категория</strong>
+                            Показывает куда уходит больше всего денег
+                        </div>
+                        <div class="feature-item">
+                            <strong>Всего операций</strong>
+                            Общее количество записей за всё время
+                        </div>
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">6</span> Графики</h3>
+                    <p><strong>📊 Круговая диаграмма</strong> — показывает распределение расходов по категориям за текущий месяц. Чем больше сектор, тем больше вы тратите на эту категорию.</p>
+                    <p><strong>📈 Линейный график</strong> — отображает динамику доходов и расходов за последние 6 месяцев. Помогает увидеть тренды и планировать бюджет.</p>
+                    <p><strong>📅 Столбчатая диаграмма по дням недели</strong> — показывает ваши расходы по дням недели (понедельник-воскресенье). Помогает понять, в какие дни вы тратите больше всего и планировать соответственно.</p>
+                    <div class="tip-box">
+                        <strong>💡 Совет:</strong> Если заметили, что в пятницу тратите больше всего — берите с собой только необходимую сумму, чтобы контролировать импульсивные покупки!
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">7</span> Выбор даты операции</h3>
+                    <p>При добавлении операции вы можете выбрать любую дату:</p>
+                    <ul>
+                        <li><strong>Текущая дата</strong> — подставляется автоматически при открытии формы</li>
+                        <li><strong>Прошлая дата</strong> — полезно, если забыли внести расход вчера или позавчера</li>
+                        <li><strong>Будущая дата</strong> — можно запланировать будущие платежи (например, аренду на следующий месяц)</li>
+                    </ul>
+                    <p>Операции автоматически распределяются по правильным месяцам и дням недели для точной аналитики.</p>
+                    <div class="warning-box">
+                        <strong>⚠️ Важно:</strong> После добавления операции дата автоматически сбрасывается на сегодня. Это удобно для быстрого ввода текущих расходов.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">8</span> История операций</h3>
+                    <p>Внизу дашборда находится полная история всех ваших операций:</p>
+                    <ul>
+                        <li>Используйте выпадающий список для фильтрации по месяцам</li>
+                        <li>Каждая операция показывает категорию, описание, дату и сумму</li>
+                        <li>Кнопка <strong>"✕"</strong> удаляет операцию (с подтверждением)</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">8</span> Хранение данных</h3>
+                    <p>Все ваши данные сохраняются <strong>автоматически</strong> в браузере (технология localStorage):</p>
+                    <ul>
+                        <li>✅ Не требуется интернет</li>
+                        <li>✅ Данные остаются даже после закрытия браузера</li>
+                        <li>✅ Информация хранится только на вашем устройстве</li>
+                        <li>⚠️ Если очистить кэш браузера — данные удалятся</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">9</span> Резервное копирование</h3>
+                    <div class="warning-box">
+                        <strong>⚠️ Важно:</strong> Регулярно создавайте резервные копии данных!
+                    </div>
+                    <p><strong>Как создать резервную копию:</strong></p>
+                    <ol>
+                        <li>Откройте дашборд в браузере</li>
+                        <li>Нажмите клавишу <strong>F12</strong> (откроется консоль разработчика)</li>
+                        <li>Перейдите на вкладку <strong>Console</strong></li>
+                        <li>Скопируйте и вставьте команду:</li>
+                    </ol>
+                    <div class="code-box">copy(localStorage.getItem('budgetTransactions'))</div>
+                    <ol start="5">
+                        <li>Данные скопировались в буфер обмена</li>
+                        <li>Создайте текстовый файл (например, <code>backup-budget.txt</code>)</li>
+                        <li>Вставьте данные (Ctrl+V) и сохраните файл</li>
+                    </ol>
+                    
+                    <p style="margin-top: 20px;"><strong>Как восстановить данные из копии:</strong></p>
+                    <ol>
+                        <li>Откройте резервный файл и скопируйте всё содержимое</li>
+                        <li>Нажмите <strong>F12</strong> → вкладка <strong>Console</strong></li>
+                        <li>Вставьте команду (замените <code>ВАШ_JSON</code> на скопированные данные):</li>
+                    </ol>
+                    <div class="code-box">localStorage.setItem('budgetTransactions', 'ВАШ_JSON')</div>
+                    <ol start="4">
+                        <li>Обновите страницу (F5)</li>
+                    </ol>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">10</span> Использование на разных устройствах</h3>
+                    <p><strong>На компьютере:</strong></p>
+                    <ul>
+                        <li>Просто откройте HTML-файл двойным кликом</li>
+                        <li>Добавьте в закладки (Ctrl+D) для быстрого доступа</li>
+                    </ul>
+                    <p><strong>На телефоне/планшете:</strong></p>
+                    <ol>
+                        <li>Перенесите файл на телефон (через облако, мессенджер или кабель)</li>
+                        <li>Откройте через любой браузер</li>
+                        <li>В меню браузера выберите <strong>"Добавить на главный экран"</strong></li>
+                        <li>Теперь дашборд работает как приложение!</li>
+                    </ol>
+                    <div class="warning-box">
+                        <strong>⚠️ Важно:</strong> Данные на разных устройствах не синхронизируются автоматически. Если хотите иметь одинаковые данные везде — используйте резервное копирование.
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">11</span> Советы по эффективному использованию</h3>
+                    <ul>
+                        <li>📱 <strong>Вносите расходы сразу</strong> — откройте дашборд на телефоне прямо в магазине</li>
+                        <li>📊 <strong>Анализируйте раз в неделю</strong> — смотрите на графики и корректируйте поведение</li>
+                        <li>🎯 <strong>Устанавливайте лимиты</strong> — запомните допустимую сумму расходов и следите за балансом</li>
+                        <li>💾 <strong>Делайте бэкапы раз в месяц</strong> — защитите себя от потери данных</li>
+                        <li>✏️ <strong>Добавляйте описания</strong> — через месяц вы не вспомните, что такое "5000₸ в Другое"</li>
+                        <li>📅 <strong>Следите за днями недели</strong> — если видите, что в выходные тратите больше, планируйте бюджет заранее</li>
+                        <li>⏰ <strong>Вносите забытые расходы</strong> — используйте выбор даты, чтобы добавить операции за прошлые дни</li>
+                    </ul>
+                </div>
+
+                <div class="help-section">
+                    <h3><span class="step-number">12</span> Частые вопросы</h3>
+                    <p><strong>Как изменить название дашборда?</strong></p>
+                    <p>Кликните на заголовок "💰 Домашняя бухгалтерия" в верхней части страницы. Он станет редактируемым. Введите своё название и нажмите Enter или кликните вне заголовка. Название сохранится автоматически.</p>
+                    
+                    <p><strong>Можно ли редактировать операцию?</strong></p>
+                    <p>Нет, можно только удалить и добавить заново. Это сделано для простоты.</p>
+                    
+                    <p><strong>Можно ли добавить свою категорию?</strong></p>
+                    <p>Используйте категорию "Другое" и укажите в описании название вашей категории.</p>
+                    
+                    <p><strong>Безопасны ли мои данные?</strong></p>
+                    <p>Да! Все данные хранятся только на вашем устройстве и никуда не отправляются.</p>
+                    
+                    <p><strong>Что делать, если случайно удалил операцию?</strong></p>
+                    <p>Если у вас есть резервная копия — восстановите её. Иначе — придётся ввести заново.</p>
+                    
+                    <p><strong>Почему не отображается время операции в истории?</strong></p>
+                    <p>Для упрощения учёта сохраняется только дата. Этого достаточно для домашней бухгалтерии.</p>
+                    
+                    <p><strong>Как понять, в какой день недели я трачу больше всего?</strong></p>
+                    <p>Посмотрите на график "Расходы по дням недели" и карточку "Самый затратный день недели" в статистике.</p>
+                </div>
+
+                <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 2px solid #e5e7eb;">
+                    <p style="color: #667eea; font-weight: bold;">Успехов в управлении финансами! 💪</p>
+                    <button class="btn-income" onclick="closeHelp()" style="margin-top: 15px;">Понятно, начинаем!</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Функции для модального окна
+        function showHelp() {
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function closeHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+
+        // Закрытие по клику вне окна
+        window.onclick = function(event) {
+            const modal = document.getElementById('helpModal');
+            if (event.target == modal) {
+                closeHelp();
+            }
+        }
+
+        // Функции для редактирования названия дашборда
+        function saveDashboardTitle() {
+            const title = document.getElementById('dashboardTitle').textContent;
+            localStorage.setItem('dashboardTitle', title);
+        }
+
+        function loadDashboardTitle() {
+            const savedTitle = localStorage.getItem('dashboardTitle');
+            if (savedTitle) {
+                document.getElementById('dashboardTitle').textContent = savedTitle;
+            }
+        }
+
+        // Обработчик изменения названия
+        document.addEventListener('DOMContentLoaded', function() {
+            const titleElement = document.getElementById('dashboardTitle');
+            
+            titleElement.addEventListener('blur', saveDashboardTitle);
+            titleElement.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    titleElement.blur();
+                }
+            });
+        });
+
+        const categoryColors = {
+            'Продукты': '#ef4444',
+            'Кафе/Рестораны': '#f97316',
+            'Транспорт': '#eab308',
+            'Жильё': '#84cc16',
+            'Коммунальные': '#22c55e',
+            'Здоровье': '#14b8a6',
+            'Одежда': '#06b6d4',
+            'Развлечения': '#3b82f6',
+            'Образование': '#6366f1',
+            'Связь': '#8b5cf6',
+            'Подарки': '#a855f7',
+            'Другое': '#ec4899'
+        };
+
+        let transactions = [];
+        let pieChart, lineChart, weekdayChart;
+
+        // Загрузка данных при старте
+        window.onload = function() {
+            loadData();
+            loadDashboardTitle();
+            initCharts();
+            updateMonthFilter();
+            setCurrentDateTime();
+            updateAll();
+            
+            // Если данных нет, добавляем демо-данные
+            if (transactions.length === 0) {
+                addDemoData();
+            }
+        };
+
+        function setCurrentDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            
+            document.getElementById('transactionDate').value = `${year}-${month}-${day}`;
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('budgetTransactions');
+            if (saved) {
+                transactions = JSON.parse(saved);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('budgetTransactions', JSON.stringify(transactions));
+        }
+
+        function addTransaction(type) {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value;
+            const dateInput = document.getElementById('transactionDate').value;
+
+            if (!amount || amount <= 0) {
+                alert('Введите корректную сумму');
+                return;
+            }
+
+            if (!dateInput) {
+                alert('Выберите дату');
+                return;
+            }
+
+            // Создаём дату в полдень по местному времени, чтобы избежать проблем с часовыми поясами
+            const [year, month, day] = dateInput.split('-');
+            const transactionDate = new Date(year, month - 1, day, 12, 0, 0);
+
+            const transaction = {
+                id: Date.now(),
+                type: type,
+                amount: amount,
+                category: category,
+                description: description,
+                date: transactionDate.toISOString()
+            };
+
+            transactions.unshift(transaction);
+            saveData();
+            updateAll();
+
+            // Очистка формы
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+            setCurrentDateTime(); // Сброс на текущую дату
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('Удалить эту операцию?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveData();
+                updateAll();
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Вы уверены? Все данные будут удалены!')) {
+                transactions = [];
+                saveData();
+                updateAll();
+            }
+        }
+
+        function updateAll() {
+            updateBalance();
+            updateStats();
+            updateCharts();
+            updateTransactionList();
+        }
+
+        function getCurrentMonthTransactions() {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            return transactions.filter(t => {
+                const date = new Date(t.date);
+                return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            });
+        }
+
+        function updateBalance() {
+            const currentMonth = getCurrentMonthTransactions();
+            
+            const income = currentMonth
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const expense = currentMonth
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const balance = income - expense;
+
+            document.getElementById('totalIncome').textContent = formatMoney(income);
+            document.getElementById('totalExpense').textContent = formatMoney(expense);
+            document.getElementById('balance').textContent = formatMoney(balance);
+
+            const balanceEl = document.getElementById('balance');
+            balanceEl.className = 'balance-value ' + (balance > 0 ? 'positive' : balance < 0 ? 'negative' : 'neutral');
+        }
+
+        function updateStats() {
+            const currentMonth = getCurrentMonthTransactions();
+            const expenses = currentMonth.filter(t => t.type === 'expense');
+
+            // Средний расход в день
+            const daysInMonth = new Date().getDate();
+            const totalExpense = expenses.reduce((sum, t) => sum + t.amount, 0);
+            const avgPerDay = totalExpense / daysInMonth;
+            document.getElementById('avgPerDay').textContent = formatMoney(avgPerDay);
+
+            // Самая затратная категория
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
+            });
+
+            const topCategory = Object.entries(categoryTotals)
+                .sort((a, b) => b[1] - a[1])[0];
+
+            document.getElementById('topCategory').textContent = topCategory ? topCategory[0] : '—';
+
+            // Всего операций
+            document.getElementById('totalTransactions').textContent = transactions.length;
+
+            // Статистика по дням недели
+            const weekdayTotals = [0, 0, 0, 0, 0, 0, 0]; // Пн-Вс
+            expenses.forEach(t => {
+                const date = new Date(t.date);
+                const dayOfWeek = (date.getDay() + 6) % 7; // Конвертация: 0=Пн, 6=Вс
+                weekdayTotals[dayOfWeek] += t.amount;
+            });
+
+            const weekdayNames = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+            const maxWeekdayIndex = weekdayTotals.indexOf(Math.max(...weekdayTotals));
+            const topWeekday = weekdayTotals[maxWeekdayIndex] > 0 ? weekdayNames[maxWeekdayIndex] : '—';
+            
+            document.getElementById('topWeekday').textContent = topWeekday;
+        }
+
+        function initCharts() {
+            const pieCtx = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: []
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            const lineCtx = document.getElementById('lineChart').getContext('2d');
+            lineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Расходы',
+                        data: [],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Доходы',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            const weekdayCtx = document.getElementById('weekdayChart').getContext('2d');
+            weekdayChart = new Chart(weekdayCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+                    datasets: [{
+                        label: 'Расходы по дням недели (₸)',
+                        data: [],
+                        backgroundColor: [
+                            '#ef4444',
+                            '#f97316',
+                            '#eab308',
+                            '#84cc16',
+                            '#22c55e',
+                            '#3b82f6',
+                            '#8b5cf6'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            updatePieChart();
+            updateLineChart();
+            updateWeekdayChart();
+        }
+
+        function updateWeekdayChart() {
+            const currentMonth = getCurrentMonthTransactions();
+            const expenses = currentMonth.filter(t => t.type === 'expense');
+
+            const weekdayTotals = [0, 0, 0, 0, 0, 0, 0]; // Пн-Вс
+            expenses.forEach(t => {
+                const date = new Date(t.date);
+                const dayOfWeek = (date.getDay() + 6) % 7; // Конвертация: Воскресенье=6, Понедельник=0
+                weekdayTotals[dayOfWeek] += t.amount;
+            });
+
+            weekdayChart.data.datasets[0].data = weekdayTotals;
+            weekdayChart.update();
+        }
+
+        function updatePieChart() {
+            const currentMonth = getCurrentMonthTransactions();
+            const expenses = currentMonth.filter(t => t.type === 'expense');
+
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
+            });
+
+            const labels = Object.keys(categoryTotals);
+            const data = Object.values(categoryTotals);
+            const colors = labels.map(cat => categoryColors[cat] || '#6b7280');
+
+            pieChart.data.labels = labels;
+            pieChart.data.datasets[0].data = data;
+            pieChart.data.datasets[0].backgroundColor = colors;
+            pieChart.update();
+        }
+
+        function updateLineChart() {
+            const monthlyData = {};
+
+            transactions.forEach(t => {
+                const date = new Date(t.date);
+                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = { income: 0, expense: 0 };
+                }
+
+                monthlyData[monthKey][t.type] += t.amount;
+            });
+
+            const sortedMonths = Object.keys(monthlyData).sort().slice(-6);
+            const labels = sortedMonths.map(m => {
+                const [year, month] = m.split('-');
+                return new Date(year, month - 1).toLocaleDateString('ru-RU', { month: 'short', year: 'numeric' });
+            });
+
+            const expenseData = sortedMonths.map(m => monthlyData[m].expense);
+            const incomeData = sortedMonths.map(m => monthlyData[m].income);
+
+            lineChart.data.labels = labels;
+            lineChart.data.datasets[0].data = expenseData;
+            lineChart.data.datasets[1].data = incomeData;
+            lineChart.update();
+        }
+
+        function updateMonthFilter() {
+            const months = new Set();
+            transactions.forEach(t => {
+                const date = new Date(t.date);
+                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                months.add(monthKey);
+            });
+
+            const filter = document.getElementById('monthFilter');
+            const currentValue = filter.value;
+            filter.innerHTML = '<option value="all">Все месяцы</option>';
+
+            Array.from(months).sort().reverse().forEach(monthKey => {
+                const [year, month] = monthKey.split('-');
+                const monthName = new Date(year, month - 1).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+                const option = document.createElement('option');
+                option.value = monthKey;
+                option.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+                filter.appendChild(option);
+            });
+
+            filter.value = currentValue;
+        }
+
+        function filterTransactions() {
+            updateTransactionList();
+        }
+
+        function updateTransactionList() {
+            const filter = document.getElementById('monthFilter').value;
+            let filtered = transactions;
+
+            if (filter !== 'all') {
+                filtered = transactions.filter(t => {
+                    const date = new Date(t.date);
+                    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                    return monthKey === filter;
+                });
+            }
+
+            const list = document.getElementById('transactionList');
+            list.innerHTML = '';
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #9ca3af; padding: 20px;">Нет операций</p>';
+                return;
+            }
+
+            filtered.forEach(t => {
+                const item = document.createElement('div');
+                item.className = 'transaction-item';
+
+                const date = new Date(t.date);
+                const dateStr = date.toLocaleDateString('ru-RU', { 
+                    day: 'numeric', 
+                    month: 'short', 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+
+                const color = categoryColors[t.category] || '#6b7280';
+                const sign = t.type === 'expense' ? '-' : '+';
+
+                item.innerHTML = `
+                    <div class="transaction-info">
+                        <div class="transaction-category">
+                            <span class="category-badge" style="background: ${color}">${t.category}</span>
+                        </div>
+                        ${t.description ? `<div style="font-size: 0.9em; color: #6b7280; margin: 5px 0;">${t.description}</div>` : ''}
+                        <div class="transaction-date">${dateStr}</div>
+                    </div>
+                    <div class="transaction-amount ${t.type}">${sign}${formatMoney(t.amount)}</div>
+                    <button class="btn-delete" onclick="deleteTransaction(${t.id})">✕</button>
+                `;
+
+                list.appendChild(item);
+            });
+        }
+
+        function formatMoney(amount) {
+            return Math.round(amount).toLocaleString('ru-RU') + ' ₸';
+        }
+
+        function addDemoData() {
+            const now = new Date();
+            const demoTransactions = [];
+
+            // Текущий месяц - с разным временем
+            demoTransactions.push(
+                { type: 'income', amount: 250000, category: 'Зарплата', description: 'Зарплата за январь', date: new Date(now.getFullYear(), now.getMonth(), 1, 9, 0).toISOString() },
+                { type: 'expense', amount: 45000, category: 'Продукты', description: 'Покупки в супермаркете', date: new Date(now.getFullYear(), now.getMonth(), 2, 18, 30).toISOString() },
+                { type: 'expense', amount: 80000, category: 'Жильё', description: 'Аренда квартиры', date: new Date(now.getFullYear(), now.getMonth(), 3, 10, 0).toISOString() },
+                { type: 'expense', amount: 12000, category: 'Транспорт', description: 'Проездной', date: new Date(now.getFullYear(), now.getMonth(), 5, 8, 15).toISOString() },
+                { type: 'expense', amount: 25000, category: 'Коммунальные', description: 'Свет, вода, интернет', date: new Date(now.getFullYear(), now.getMonth(), 7, 14, 20).toISOString() },
+                { type: 'expense', amount: 8500, category: 'Кафе/Рестораны', description: 'Обед с коллегами', date: new Date(now.getFullYear(), now.getMonth(), 10, 13, 45).toISOString() },
+                { type: 'expense', amount: 15000, category: 'Развлечения', description: 'Кино и боулинг', date: new Date(now.getFullYear(), now.getMonth(), 12, 19, 0).toISOString() },
+                { type: 'expense', amount: 3500, category: 'Связь', description: 'Мобильная связь', date: new Date(now.getFullYear(), now.getMonth(), 15, 11, 30).toISOString() },
+                { type: 'expense', amount: 5200, category: 'Продукты', description: 'Вечерний магазин', date: new Date(now.getFullYear(), now.getMonth(), 8, 20, 15).toISOString() },
+                { type: 'expense', amount: 12000, category: 'Одежда', description: 'Новые кроссовки', date: new Date(now.getFullYear(), now.getMonth(), 14, 15, 45).toISOString() }
+            );
+
+            // Предыдущий месяц
+            const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            demoTransactions.push(
+                { type: 'income', amount: 250000, category: 'Зарплата', description: 'Зарплата за декабрь', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 1, 9, 0).toISOString() },
+                { type: 'income', amount: 30000, category: 'Подработка', description: 'Фриланс проект', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 15, 17, 0).toISOString() },
+                { type: 'expense', amount: 52000, category: 'Продукты', description: '', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 5, 19, 0).toISOString() },
+                { type: 'expense', amount: 80000, category: 'Жильё', description: 'Аренда', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 2, 10, 0).toISOString() },
+                { type: 'expense', amount: 20000, category: 'Одежда', description: 'Зимняя куртка', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 10, 14, 30).toISOString() },
+                { type: 'expense', amount: 18000, category: 'Развлечения', description: 'Новогодние праздники', date: new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 25, 21, 0).toISOString() }
+            );
+
+            // Два месяца назад
+            const twoMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+            demoTransactions.push(
+                { type: 'income', amount: 250000, category: 'Зарплата', description: '', date: new Date(twoMonthsAgo.getFullYear(), twoMonthsAgo.getMonth(), 1, 9, 0).toISOString() },
+                { type: 'expense', amount: 48000, category: 'Продукты', description: '', date: new Date(twoMonthsAgo.getFullYear(), twoMonthsAgo.getMonth(), 5, 18, 0).toISOString() },
+                { type: 'expense', amount: 80000, category: 'Жильё', description: '', date: new Date(twoMonthsAgo.getFullYear(), twoMonthsAgo.getMonth(), 3, 10, 0).toISOString() },
+                { type: 'expense', amount: 15000, category: 'Здоровье', description: 'Стоматолог', date: new Date(twoMonthsAgo.getFullYear(), twoMonthsAgo.getMonth(), 12, 16, 30).toISOString() }
+            );
+
+            demoTransactions.forEach(t => {
+                transactions.push({
+                    id: Date.now() + Math.random(),
+                    ...t
+                });
+            });
+
+            saveData();
+            updateAll();
+        }
+    </script>
+</body>
+</html>
